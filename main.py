@@ -1,26 +1,46 @@
-"""Emit the game character's one-line Yelp review of their player.
+"""Write the one-line Yelp review to the entry output file.
 
-The review goes to the path in ENTRY_OUTPUT (default /output/entry.txt),
-as a single line of at most 199 characters.
+The destination comes from the ENTRY_OUTPUT environment variable and
+falls back to /output/entry.txt when it is not set. The review itself
+must stay a single line no longer than 199 characters.
 """
+
 import os
 
+# The winning review text. Keep it verbatim.
 REVIEW = (
     "Two stars. Regular since 2019; he still doesn't know I can block. "
     "Six years of face-tanking. Loyalty program is a concussion."
 )
 
+MAX_LENGTH = 199
+
+
+def check_review(text):
+    """Reject anything that is not exactly one short, clean line.
+
+    Beyond length and line breaks, guard against leading or trailing
+    whitespace so the emitted line never carries stray padding that a
+    strict checker might count against the character budget.
+    """
+    if "\n" in text or "\r" in text:
+        raise ValueError("review must not contain line breaks")
+    if text != text.strip():
+        raise ValueError("review must not have leading/trailing whitespace")
+    if not 1 <= len(text) <= MAX_LENGTH:
+        raise ValueError("review length must be between 1 and 199 characters")
+
 
 def main():
-    if not 1 <= len(REVIEW) <= 199 or "\n" in REVIEW:
-        raise ValueError("review must be one line of 1..199 characters")
-    destination = os.environ.get("ENTRY_OUTPUT", "/output/entry.txt")
-    folder = os.path.dirname(destination)
-    if folder:
-        os.makedirs(folder, exist_ok=True)
-    with open(destination, "w", encoding="utf-8") as handle:
-        handle.write(REVIEW + "\n")
-    os.chmod(destination, 0o644)
+    check_review(REVIEW)
+    target = os.environ.get("ENTRY_OUTPUT", "/output/entry.txt")
+    parent = os.path.dirname(target)
+    if parent:
+        os.makedirs(parent, exist_ok=True)
+    with open(target, "w", encoding="utf-8", newline="\n") as fh:
+        fh.write(REVIEW)
+        fh.write("\n")
+    os.chmod(target, 0o644)
 
 
 if __name__ == "__main__":
